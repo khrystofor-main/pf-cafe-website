@@ -6,12 +6,14 @@
 
   var docEl = document.documentElement;
 
-  /* Motion gate. ?motion=force / ?motion=off override the OS setting (testing). */
-  var motionParam = new URLSearchParams(location.search).get("motion");
+  /* Motion gate. Testing overrides, comma-separated (?motion=force,js):
+     force — animate despite OS reduce-motion; off — force static;
+     js — use the JS scrub engine even where the native API exists. */
+  var motionFlags = (new URLSearchParams(location.search).get("motion") || "").split(",");
   var mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   function motionAllowed() {
-    if (motionParam === "force") return true;
-    if (motionParam === "off") return false;
+    if (motionFlags.indexOf("force") !== -1) return true;
+    if (motionFlags.indexOf("off") !== -1) return false;
     return !mqReduce.matches;
   }
   var reducedMotion = !motionAllowed();
@@ -113,42 +115,77 @@
     requestAnimationFrame(frame);
   }
 
-  /* ---------------- scroll engine (scrub: hero + gallery) ---------------- */
+  /* ---------------- scrub engines (hero text + gallery) ----------------
+     Native engine (html.sda): CSS scroll-driven animations do everything
+     on the compositor — perfectly synced to the finger. Preferred.
+     JS engine (html.jsa): only where the native API is missing. A rAF
+     loop lerps toward the scroll position, so sparse mobile scroll
+     events still produce smooth motion instead of steps. */
   var heroEl, galleryEl, heroTop = 0, heroLen = 1, galTop = 0, galLen = 1;
-  var ticking = false;
+  var hpT = 0, gpT = 0, hpC = 0, gpC = 0;   // T = target, C = current (lerped)
+  var rafId = null, snapTimer = 0, lastW = window.innerWidth;
 
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
   function measure() {
     var vh = window.innerHeight;
     var sy = window.scrollY || window.pageYOffset;
-    if (heroEl) {
-      heroTop = heroEl.getBoundingClientRect().top + sy;
-      // Hero is not pinned: progress 0 → 1 while it scrolls out of view.
-      heroLen = Math.max(1, heroEl.offsetHeight);
-    }
-    if (galleryEl) {
-      galTop = galleryEl.getBoundingClientRect().top + sy;
-      galLen = Math.max(1, galleryEl.offsetHeight - vh);
-    }
+    heroTop = heroEl.getBoundingClientRect().top + sy;
+    // Hero is not pinned: progress 0 → 1 while it scrolls out of view.
+    heroLen = Math.max(1, heroEl.offsetHeight);
+    galTop = galleryEl.getBoundingClientRect().top + sy;
+    galLen = Math.max(1, galleryEl.offsetHeight - vh);
   }
 
-  function update() {
-    ticking = false;
+  function readTargets() {
     var y = window.scrollY || window.pageYOffset;
-    if (heroEl) heroEl.style.setProperty("--hp", clamp01((y - heroTop) / heroLen).toFixed(4));
-    if (galleryEl) galleryEl.style.setProperty("--gp", clamp01((y - galTop) / galLen).toFixed(4));
+    hpT = clamp01((y - heroTop) / heroLen);
+    gpT = clamp01((y - galTop) / galLen);
+  }
+
+  function writeVars() {
+    heroEl.style.setProperty("--hp", hpC.toFixed(4));
+    galleryEl.style.setProperty("--gp", gpC.toFixed(4));
+  }
+
+  function tick() {
+    var settled = true;
+    hpC += (hpT - hpC) * 0.28;
+    gpC += (gpT - gpC) * 0.28;
+    if (Math.abs(hpT - hpC) < 0.001) { hpC = hpT; } else { settled = false; }
+    if (Math.abs(gpT - gpC) < 0.001) { gpC = gpT; } else { settled = false; }
+    writeVars();
+    rafId = settled ? null : requestAnimationFrame(tick);
   }
 
   function onScroll() {
-    if (!ticking) {
-      ticking = true;
-      requestAnimationFrame(update);
-      // Safety net: some WebViews throttle rAF (e.g. hidden/embedded pages).
-      // update() resets `ticking`, so whichever fires first wins; the other
-      // is a cheap no-op re-read of the same scroll position.
-      setTimeout(update, 80);
-    }
+    readTargets();
+    if (rafId === null) rafId = requestAnimationFrame(tick);
+    // rAF can be throttled (hidden tabs, odd WebViews): snap shortly after
+    // the last scroll event so the scrub never sticks mid-way.
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(function () { hpC = hpT; gpC = gpT; writeVars(); }, 150);
+  }
+
+  function startJsEngine() {
+    measure();
+    readTargets();
+    hpC = hpT; gpC = gpT;
+    writeVars();
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // Phone URL bars fire height-only resizes mid-scroll; re-measuring then
+    // makes the scrub jump. Only react to real width changes.
+    window.addEventListener("resize", function () {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      measure(); onScroll();
+    }, { passive: true });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { lastW = window.innerWidth; measure(); onScroll(); }, 250);
+    });
+    // images finishing load can shift layout → re-measure
+    window.addEventListener("load", function () { measure(); onScroll(); });
   }
 
   function enableMotion() {
@@ -156,18 +193,12 @@
     heroEl = document.getElementById("hero");
     galleryEl = document.querySelector(".gallery");
 
-    measure();
-    update();
+    var native = motionFlags.indexOf("js") === -1 &&
+      CSS.supports("animation-timeline: view()");
+    docEl.classList.add(native ? "sda" : "jsa");
+    if (!native) startJsEngine();
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", function () { measure(); update(); }, { passive: true });
-    window.addEventListener("orientationchange", function () {
-      setTimeout(function () { measure(); update(); }, 250);
-    });
-    // images finishing load can shift layout → re-measure
-    window.addEventListener("load", function () { measure(); update(); });
-
-    // Reveal-on-enter for everything that isn't a scrub.
+    // Reveal-on-enter for everything that isn't a scrub (both engines).
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }

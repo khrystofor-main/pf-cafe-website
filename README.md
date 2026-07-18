@@ -30,20 +30,27 @@ OS has "reduce motion" enabled.
 
 ## Animations
 
-Driven entirely by `app.js` so phone and desktop behave identically, with no
-reliance on native CSS scroll-driven animation support (which is missing on many
-mobile browsers):
+Same design everywhere; the **scrub** effects (hero text drift, pinned gallery)
+pick the best available engine at runtime:
 
-- **Scrub** — `app.js` writes `--hp` (hero) and `--gp` (gallery) from the scroll
-  position each frame (`requestAnimationFrame`); CSS maps them to transforms.
-- **Reveal** — an `IntersectionObserver` adds `.is-in` as elements enter view;
-  CSS transitions do the motion (word-by-word headings, story pour, side-in
-  cards, sequenced contact details).
-- Everything animated is gated behind `html.anim`, which `app.js` adds only when
-  motion is allowed. Without JS or with `prefers-reduced-motion`, the page is
-  fully visible and static, and the gallery becomes a swipeable strip.
-- Test overrides: `?motion=force` animates even under OS reduce-motion;
-  `?motion=off` forces the static baseline.
+- **Native engine** (`html.sda`) — CSS scroll-driven animations
+  (`animation-timeline`) run the scrubs on the compositor, perfectly synced to
+  the finger. Used wherever the API exists (modern Chrome/Edge/Safari, incl.
+  mobile).
+- **JS engine** (`html.jsa`) — fallback for browsers without the API (Firefox,
+  older WebViews). A `requestAnimationFrame` loop lerps `--hp`/`--gp` toward the
+  scroll position (smooths sparse mobile scroll events), with a timeout snap for
+  rAF-throttled contexts. Height-only resizes (phone URL bar) are ignored to
+  avoid mid-scroll jumps.
+- **Reveals** (both engines) — an `IntersectionObserver` adds `.is-in` as
+  elements enter view; CSS transitions do the motion (word-by-word headings,
+  story pour, side-in cards, sequenced contact details).
+- Everything animated is gated behind `html.anim`, added only when motion is
+  allowed. Without JS or with `prefers-reduced-motion`, the page is fully
+  visible and static, and the gallery becomes a swipeable strip.
+- Test overrides (comma-separated): `?motion=force` animates even under OS
+  reduce-motion; `?motion=off` forces the static baseline; `?motion=force,js`
+  forces the JS engine.
 
 ## Deployment
 
