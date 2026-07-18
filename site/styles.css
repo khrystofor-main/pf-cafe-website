@@ -5,13 +5,13 @@
    ============================================================ */
 
 :root {
-  --paper: #f7f1e6;
-  --paper-deep: #efe6d5;
+  --paper: #f2e6cf;
+  --paper-deep: #e8d6b8;
   --ink: #2a201a;
   --ink-soft: #6f5f52;
   --green: #3f5d46;
   --caramel: #b07b46;
-  --card-bg: #fffdf8;
+  --card-bg: #f8eed7;
   --radius: 18px;
   --shadow: 0 10px 30px rgba(42, 32, 26, 0.12);
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -114,15 +114,7 @@ h2 {
   object-fit: cover;
   filter: brightness(0.72);
 }
-/* soft cream vignette at the bottom so the hand-off to the light page is gentle */
-.hero__sticky::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 22vh;
-  background: linear-gradient(to bottom, transparent, var(--paper));
-  pointer-events: none;
-}
+/* Sharp hand-off: the hero photo cuts straight to the page, no fade. */
 
 .hero__content {
   position: relative;
@@ -381,8 +373,8 @@ h2 {
     to { opacity: 0; transform: translateY(-18px); }
   }
 
-  /* ---- Word-by-word pour ---- */
-  .word {
+  /* ---- Word-by-word pour (story paragraphs) ---- */
+  .story__p .word {
     animation: word-in linear both;
     animation-timeline: view();
     animation-range: cover 0% cover 32%;
@@ -391,6 +383,27 @@ h2 {
     from { opacity: 0.12; transform: translateY(0.35em); }
     to   { opacity: 1; transform: translateY(0); }
   }
+
+  /* ---- Headings assemble word-by-word, staggered left → right ---- */
+  .split-head .word {
+    animation: word-rise linear both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--w) * 5%) entry calc(52% + var(--w) * 5%);
+  }
+  @keyframes word-rise {
+    from { opacity: 0; transform: translateY(0.7em) rotate(2.5deg); filter: blur(6px); }
+    to   { opacity: 1; transform: translateY(0) rotate(0); filter: blur(0); }
+  }
+
+  /* ---- Contact details rise in sequence ---- */
+  .contact__info > * {
+    animation: rise linear both;
+    animation-timeline: view();
+  }
+  .contact__info > *:nth-child(1) { animation-range: entry 4% entry 42%; }
+  .contact__info > *:nth-child(2) { animation-range: entry 12% entry 50%; }
+  .contact__info > *:nth-child(3) { animation-range: entry 20% entry 58%; }
+  .contact__info > *:nth-child(4) { animation-range: entry 28% entry 66%; }
 
   /* ---- Side-in fact cards ---- */
   .card {
@@ -476,6 +489,14 @@ html.no-sda .word {
   transition-delay: calc(min(var(--w) * 28ms, 900ms));
 }
 html.no-sda .in-view .word { opacity: 1; }
+
+html.no-sda .split-head .word {
+  opacity: 0;
+  transform: translateY(0.6em);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--w) * 45ms);
+}
+html.no-sda .split-head.in-view .word { opacity: 1; transform: none; }
 
 /* ============================================================
    REDUCED MOTION — everything visible, nothing moves
