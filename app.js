@@ -124,7 +124,8 @@
     var sy = window.scrollY || window.pageYOffset;
     if (heroEl) {
       heroTop = heroEl.getBoundingClientRect().top + sy;
-      heroLen = Math.max(1, heroEl.offsetHeight - vh);
+      // Hero is not pinned: progress 0 → 1 while it scrolls out of view.
+      heroLen = Math.max(1, heroEl.offsetHeight);
     }
     if (galleryEl) {
       galTop = galleryEl.getBoundingClientRect().top + sy;
@@ -140,7 +141,14 @@
   }
 
   function onScroll() {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+      // Safety net: some WebViews throttle rAF (e.g. hidden/embedded pages).
+      // update() resets `ticking`, so whichever fires first wins; the other
+      // is a cheap no-op re-read of the same scroll position.
+      setTimeout(update, 80);
+    }
   }
 
   function enableMotion() {
