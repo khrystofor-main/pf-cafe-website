@@ -20,7 +20,9 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* overflow-x: clip guards against horizontal wiggle on iOS from elements
+   waiting off-screen (e.g. fact cards at translateX(±45vw)) */
+html { scroll-behavior: smooth; overflow-x: clip; }
 
 body {
   font-family: var(--font-body);
@@ -356,23 +358,19 @@ h2 {
               enters view; CSS transitions do the motion.
    ============================================================ */
 
-/* ---------- SCRUB: hero text (--hp goes 0 → 1 as the hero scrolls away) ----------
-   The hero itself is NOT pinned: it is one screen tall and scrolls off
-   normally, photo untouched. Only the text reacts to scroll. */
-html.anim .ltr {
-  transform: translateX(calc(var(--d) * var(--hp, 0) * 9vw));
-  opacity: clamp(0, calc(1 - var(--hp, 0) * 1.5), 1);
-  will-change: transform, opacity;
-}
-html.anim .hero__eyebrow,
-html.anim .hero__tag {
-  opacity: clamp(0, calc(1 - var(--hp, 0) * 3), 1);
-}
-html.anim .hero__hint {
-  opacity: clamp(0, calc(0.85 - var(--hp, 0) * 4), 1);
-}
+/* ---------- SCRUB: hero text + pinned gallery ----------
+   The hero is NOT pinned — it scrolls off normally, photo untouched;
+   only its text reacts to scroll. Two engines produce the same motion:
 
-/* ---------- SCRUB: gallery (--gp goes 0 → 1 across the pin) ---------- */
+   • html.anim.sda — native CSS scroll-driven animations. Runs on the
+     compositor, perfectly synced to the finger on phones. Used
+     wherever `animation-timeline` is supported.
+   • html.anim.jsa — JS fallback (app.js writes --hp/--gp with a rAF
+     lerp). Only for browsers without the native API (Firefox, old
+     WebViews).
+*/
+
+/* shared pinned-gallery layout (both engines) */
 html.anim .gallery { padding-block: 0; height: 320svh; }
 html.anim .gallery__sticky {
   position: sticky;
@@ -386,8 +384,64 @@ html.anim .gallery__track {
   scroll-snap-type: none;
   padding-inline: 6vw;
   width: max-content;
-  transform: translateX(calc((100vw - 100%) * var(--gp, 0)));
   will-change: transform;
+}
+
+/* --- JS engine: CSS vars → transforms --- */
+html.anim.jsa .ltr {
+  transform: translateX(calc(var(--d) * var(--hp, 0) * 9vw));
+  opacity: clamp(0, calc(1 - var(--hp, 0) * 1.5), 1);
+  will-change: transform, opacity;
+}
+html.anim.jsa .hero__eyebrow,
+html.anim.jsa .hero__tag {
+  opacity: clamp(0, calc(1 - var(--hp, 0) * 3), 1);
+}
+html.anim.jsa .hero__hint {
+  opacity: clamp(0, calc(0.85 - var(--hp, 0) * 4), 1);
+}
+html.anim.jsa .gallery__track {
+  transform: translateX(calc((100vw - 100%) * var(--gp, 0)));
+}
+
+/* --- Native engine: identical motion, driven by the compositor --- */
+@supports (animation-timeline: view()) {
+  html.anim.sda .hero { view-timeline-name: --hero; }
+
+  /* hero sits at the top of the page, so its "exit" range (top edge
+     leaving the viewport top) maps 1:1 to the JS engine's --hp */
+  html.anim.sda .ltr {
+    animation: native-letter linear both;
+    animation-timeline: --hero;
+    animation-range: exit 0% exit 70%;
+  }
+  html.anim.sda .hero__eyebrow,
+  html.anim.sda .hero__tag {
+    animation: native-fade linear both;
+    animation-timeline: --hero;
+    animation-range: exit 0% exit 33%;
+  }
+  html.anim.sda .hero__hint {
+    animation: native-fade linear both;
+    animation-timeline: --hero;
+    animation-range: exit 0% exit 20%;
+  }
+
+  html.anim.sda .gallery { view-timeline-name: --gal; }
+  html.anim.sda .gallery__track {
+    animation: native-track linear both;
+    animation-timeline: --gal;
+    animation-range: contain 0% contain 100%;
+  }
+}
+@keyframes native-letter {
+  to { transform: translateX(calc(var(--d) * 6.5vw)); opacity: 0; }
+}
+@keyframes native-fade {
+  to { opacity: 0; }
+}
+@keyframes native-track {
+  to { transform: translateX(calc(-100% + 100vw)); }
 }
 
 /* ---------- REVEAL: headings assemble word-by-word ---------- */
