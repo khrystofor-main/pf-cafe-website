@@ -1,5 +1,7 @@
 # PF Café — scroll-driven website
 
+**Live:** <https://khrystofor-main.github.io/pf-cafe-website/>
+
 Mobile-first, scroll-animated one-page site for **PF Café**, Dominikánské nám. 685/1A, Brno.
 Czech is the primary language with an EN toggle. Built with vanilla HTML/CSS/JS — no build step.
 
@@ -42,6 +44,18 @@ mobile browsers):
   fully visible and static, and the gallery becomes a swipeable strip.
 - Test overrides: `?motion=force` animates even under OS reduce-motion;
   `?motion=off` forces the static baseline.
+
+## Deployment
+
+GitHub Pages serves the `gh-pages` branch, which mirrors the `site/` folder.
+After merging changes to `main`, republish with:
+
+```
+git subtree push --prefix site origin gh-pages
+```
+
+(The gh CLI token lacks the `workflow` scope, so an Actions-based deploy isn't
+set up; the subtree push is the whole deploy.)
 
 ## Notes
 
