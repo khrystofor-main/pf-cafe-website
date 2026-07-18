@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PF Café — káva v centru Brna</title>
+  <meta name="description" content="PF Café na Dominikánském náměstí v Brně. Výběrová káva, klid a dobré dorty. Otevřeno denně 9:00–22:00.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <!-- Slim bar that slides in after the hero -->
+  <header class="topbar" id="topbar">
+    <a class="topbar__logo" href="#top">PF Café</a>
+    <div class="topbar__actions">
+      <a class="topbar__phone" href="tel:+420605289064" aria-label="Zavolat PF Café">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      </a>
+      <button id="langToggle" class="lang-btn" type="button" aria-label="Switch to English">EN</button>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ============ HERO: pinned, photo zooms/dims, letters drift apart on scroll ============ -->
+    <section class="hero" id="hero">
+      <div class="hero__sticky">
+        <div class="hero__bg">
+          <img
+            src="assets/img/hero-glass-1200.webp"
+            srcset="assets/img/hero-glass-640.webp 640w, assets/img/hero-glass-1200.webp 1200w"
+            sizes="100vw"
+            alt="Sklenice cappuccina s latte artem na dřevěném stole"
+            fetchpriority="high">
+        </div>
+        <div class="hero__content">
+          <p class="hero__eyebrow" data-i18n="hero.eyebrow">Kavárna · Brno</p>
+          <h1 class="hero__title" aria-label="PF Café">
+            <span class="ltr" style="--d:-3" aria-hidden="true">P</span><span class="ltr" style="--d:-2" aria-hidden="true">F</span><span class="ltr ltr--sp" style="--d:0" aria-hidden="true">&nbsp;</span><span class="ltr" style="--d:1" aria-hidden="true">C</span><span class="ltr" style="--d:2" aria-hidden="true">a</span><span class="ltr" style="--d:3" aria-hidden="true">f</span><span class="ltr" style="--d:4" aria-hidden="true">é</span>
+          </h1>
+          <p class="hero__tag" data-i18n="hero.tag">Káva na Dominikánském náměstí</p>
+        </div>
+        <div class="hero__hint">
+          <span data-i18n="hero.hint">Posouvejte</span>
+          <span class="hero__arrow" aria-hidden="true">↓</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ STORY: word-by-word reveal + parallax insets + side-in fact cards ============ -->
+    <!-- NOTE: story copy is placeholder text written for the demo — the owner should review/replace it. -->
+    <section class="story">
+      <div class="wrap">
+        <h2 class="io-reveal" data-i18n="story.title">Zastavte se na chvíli</h2>
+
+        <p class="story__p" data-i18n="story.p1" data-split>Uprostřed Brna, pár kroků od Zelného trhu, voní čerstvě umletá káva. PF Café je místo, kde se nikam nespěchá — espresso dostane svůj čas a mléčná pěna svůj vzor.</p>
+
+        <figure class="parallax parallax--tall io-reveal">
+          <img
+            src="assets/img/three-row-1200.webp"
+            srcset="assets/img/three-row-640.webp 640w, assets/img/three-row-1200.webp 1200w"
+            sizes="(min-width: 768px) 44vw, 86vw"
+            loading="lazy"
+            alt="Tři šálky kávy v řadě na dřevěném stole">
+        </figure>
+
+        <ul class="facts" role="list">
+          <li class="card card--l"><span class="card__icon" aria-hidden="true">📍</span><span data-i18n="fact.addr">Dominikánské nám. 1A, Brno</span></li>
+          <li class="card card--r"><span class="card__icon" aria-hidden="true">★</span><span data-i18n="fact.rating">4,7 na Google</span></li>
+          <li class="card card--l"><span class="card__icon" aria-hidden="true">🕘</span><span data-i18n="fact.hours">Denně 9:00–22:00</span></li>
+          <li class="card card--r"><span class="card__icon" aria-hidden="true">☕</span><span data-i18n="fact.coffee">Výběrová káva</span></li>
+        </ul>
+
+        <p class="story__p" data-i18n="story.p2" data-split>Zrna vybíráme od malých pražíren a nabídku měníme podle nálady města. Ať si dáte flat white u okna, nebo filtr mezi rostlinami, chceme, abyste odcházeli o chlup pomalejší a o dost spokojenější.</p>
+
+        <figure class="parallax parallax--wide io-reveal">
+          <img
+            src="assets/img/plants-wide-1200.webp"
+            srcset="assets/img/plants-wide-640.webp 640w, assets/img/plants-wide-1200.webp 1200w"
+            sizes="(min-width: 768px) 60vw, 92vw"
+            loading="lazy"
+            alt="Šálky cappuccina mezi pokojovými rostlinami">
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ GALLERY: pinned section, vertical scroll drives the strip sideways ============ -->
+    <section class="gallery" aria-label="Galerie">
+      <div class="gallery__sticky">
+        <h2 class="gallery__title" data-i18n="gallery.title">Galerie</h2>
+        <div class="gallery__track">
+          <figure class="gallery__item"><img src="assets/img/trio-stool-1200.webp" srcset="assets/img/trio-stool-640.webp 640w, assets/img/trio-stool-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Tři sklenice cortada na dřevěné stoličce mezi sukulenty"></figure>
+          <figure class="gallery__item"><img src="assets/img/duo-monstera-1200.webp" srcset="assets/img/duo-monstera-640.webp 640w, assets/img/duo-monstera-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Dva šálky cappuccina obklopené listy monstery"></figure>
+          <figure class="gallery__item"><img src="assets/img/teapot-1200.webp" srcset="assets/img/teapot-640.webp 640w, assets/img/teapot-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Keramický šálek s latte artem a čajová konvice se sukulentem"></figure>
+          <figure class="gallery__item"><img src="assets/img/three-row-1200.webp" srcset="assets/img/three-row-640.webp 640w, assets/img/three-row-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Tři různé kávy v řadě na dřevěném stole"></figure>
+          <figure class="gallery__item"><img src="assets/img/plants-wide-1200.webp" srcset="assets/img/plants-wide-640.webp 640w, assets/img/plants-wide-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Kávy mezi květináči s rostlinami"></figure>
+          <figure class="gallery__item"><img src="assets/img/hero-glass-1200.webp" srcset="assets/img/hero-glass-640.webp 640w, assets/img/hero-glass-1200.webp 1200w" sizes="70vw" loading="lazy" alt="Cappuccino ve sklenici na rohu dřevěného stolu"></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RATING: real aggregate from Google, counts up on view ============ -->
+    <section class="rating io-reveal" id="rating">
+      <div class="wrap wrap--center">
+        <h2 data-i18n="rating.title">Co říkají hosté</h2>
+        <p class="rating__big"><span id="ratingNum" data-target="4.7">0,0</span></p>
+        <p class="rating__stars" aria-hidden="true">★★★★<span class="rating__star-half">★</span></p>
+        <p class="rating__count"><span id="countNum" data-target="518">0</span>&nbsp;<span data-i18n="rating.count">hodnocení na Google</span></p>
+        <a class="btn btn--ghost" href="https://maps.google.com/?cid=12443245906833406651" target="_blank" rel="noopener" data-i18n="rating.link">Přečíst recenze</a>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section class="contact">
+      <div class="wrap">
+        <h2 class="io-reveal" data-i18n="contact.title">Kde nás najdete</h2>
+        <div class="contact__grid">
+          <div class="contact__info io-reveal">
+            <address class="contact__addr">
+              Dominikánské nám. 685/1A<br>
+              602 00 Brno-střed
+            </address>
+            <p class="contact__hours"><strong data-i18n="contact.hoursLabel">Otevřeno denně</strong><br>9:00–22:00</p>
+            <p class="contact__phone"><a href="tel:+420605289064">+420 605 289 064</a></p>
+            <div class="contact__cta">
+              <a class="btn btn--primary" href="https://maps.google.com/?cid=12443245906833406651" target="_blank" rel="noopener" data-i18n="contact.directions">Navigovat</a>
+              <a class="btn btn--ghost" href="tel:+420605289064" data-i18n="contact.call">Zavolat</a>
+            </div>
+          </div>
+          <div class="contact__map io-reveal">
+            <iframe
+              src="https://www.google.com/maps?q=49.1937524,16.6070308&z=16&output=embed"
+              loading="lazy"
+              title="Mapa — PF Café, Dominikánské nám. 685/1A, Brno"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p class="footer__logo">PF Café</p>
+      <p data-i18n="footer.note">Ukázkový web. Fotografie: Nathan Dumlao, Nadia Valko, Toa Heftiba (Unsplash).</p>
+      <p>© <span id="year">2026</span> PF Café · Brno</p>
+    </div>
+  </footer>
+
+</body>
+</html>

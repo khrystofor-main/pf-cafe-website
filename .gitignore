@@ -1,0 +1,10 @@
+# OS / editor
+Thumbs.db
+.DS_Store
+*.log
+
+# Node (only used transiently via npx http-server for preview)
+node_modules/
+
+# Local Claude tooling
+.claude/launch.json
