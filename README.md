@@ -28,9 +28,20 @@ OS has "reduce motion" enabled.
 
 ## Animations
 
-- Native CSS scroll-driven animations (`animation-timeline`) where supported.
-- Automatic IntersectionObserver fallback (`html.no-sda`) for other browsers.
-- Full `prefers-reduced-motion` support (static, everything visible).
+Driven entirely by `app.js` so phone and desktop behave identically, with no
+reliance on native CSS scroll-driven animation support (which is missing on many
+mobile browsers):
+
+- **Scrub** — `app.js` writes `--hp` (hero) and `--gp` (gallery) from the scroll
+  position each frame (`requestAnimationFrame`); CSS maps them to transforms.
+- **Reveal** — an `IntersectionObserver` adds `.is-in` as elements enter view;
+  CSS transitions do the motion (word-by-word headings, story pour, side-in
+  cards, sequenced contact details).
+- Everything animated is gated behind `html.anim`, which `app.js` adds only when
+  motion is allowed. Without JS or with `prefers-reduced-motion`, the page is
+  fully visible and static, and the gallery becomes a swipeable strip.
+- Test overrides: `?motion=force` animates even under OS reduce-motion;
+  `?motion=off` forces the static baseline.
 
 ## Notes
 

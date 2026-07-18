@@ -1,17 +1,20 @@
-/* PF Café — language toggle, word splitting, IO fallbacks, count-up */
+/* PF Café — language toggle, word splitting, count-up, and a small
+   scroll engine that drives every animation the same way on phone and
+   desktop (no dependency on native scroll-driven CSS support). */
 (function () {
   "use strict";
 
   var docEl = document.documentElement;
-  var SDA = CSS.supports("animation-timeline: view()");
-  docEl.classList.add(SDA ? "sda" : "no-sda");
 
-  // testing escape hatch: ?motion=force previews animations despite OS reduced-motion
-  var forceMotion = new URLSearchParams(location.search).get("motion") === "force";
-  if (forceMotion) docEl.classList.add("force-motion");
-
-  var reducedMotion = !forceMotion &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Motion gate. ?motion=force / ?motion=off override the OS setting (testing). */
+  var motionParam = new URLSearchParams(location.search).get("motion");
+  var mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function motionAllowed() {
+    if (motionParam === "force") return true;
+    if (motionParam === "off") return false;
+    return !mqReduce.matches;
+  }
+  var reducedMotion = !motionAllowed();
 
   /* ---------------- i18n dictionary ----------------
      Czech is the primary language; copy is demo placeholder text. */
@@ -49,7 +52,7 @@
   var lang = localStorage.getItem("pf-lang");
   if (lang !== "cs" && lang !== "en") lang = "cs";
 
-  /* ---------------- word splitting for scroll "pour" ---------------- */
+  /* ---------------- word splitting (for word-by-word reveals) ---------------- */
   function splitWords(el) {
     var words = el.textContent.trim().split(/\s+/);
     el.textContent = "";
@@ -110,7 +113,73 @@
     requestAnimationFrame(frame);
   }
 
-  /* ---------------- observers ---------------- */
+  /* ---------------- scroll engine (scrub: hero + gallery) ---------------- */
+  var heroEl, galleryEl, heroTop = 0, heroLen = 1, galTop = 0, galLen = 1;
+  var ticking = false;
+
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+  function measure() {
+    var vh = window.innerHeight;
+    var sy = window.scrollY || window.pageYOffset;
+    if (heroEl) {
+      heroTop = heroEl.getBoundingClientRect().top + sy;
+      // Hero is not pinned: progress 0 → 1 while it scrolls out of view.
+      heroLen = Math.max(1, heroEl.offsetHeight);
+    }
+    if (galleryEl) {
+      galTop = galleryEl.getBoundingClientRect().top + sy;
+      galLen = Math.max(1, galleryEl.offsetHeight - vh);
+    }
+  }
+
+  function update() {
+    ticking = false;
+    var y = window.scrollY || window.pageYOffset;
+    if (heroEl) heroEl.style.setProperty("--hp", clamp01((y - heroTop) / heroLen).toFixed(4));
+    if (galleryEl) galleryEl.style.setProperty("--gp", clamp01((y - galTop) / galLen).toFixed(4));
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(update);
+      // Safety net: some WebViews throttle rAF (e.g. hidden/embedded pages).
+      // update() resets `ticking`, so whichever fires first wins; the other
+      // is a cheap no-op re-read of the same scroll position.
+      setTimeout(update, 80);
+    }
+  }
+
+  function enableMotion() {
+    docEl.classList.add("anim");
+    heroEl = document.getElementById("hero");
+    galleryEl = document.querySelector(".gallery");
+
+    measure();
+    update();
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", function () { measure(); update(); }, { passive: true });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { measure(); update(); }, 250);
+    });
+    // images finishing load can shift layout → re-measure
+    window.addEventListener("load", function () { measure(); update(); });
+
+    // Reveal-on-enter for everything that isn't a scrub.
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+
+    document.querySelectorAll(
+      ".split-head, .story__p, .card, .io-reveal, .parallax, .contact__info"
+    ).forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---------------- init ---------------- */
   document.addEventListener("DOMContentLoaded", function () {
     applyLang(lang);
 
@@ -120,28 +189,17 @@
 
     document.getElementById("year").textContent = String(new Date().getFullYear());
 
-    // top bar appears once the hero has scrolled away
+    // top bar appears once the hero has scrolled away (independent of motion)
     var topbar = document.getElementById("topbar");
-    var hero = document.getElementById("hero");
     new IntersectionObserver(function (entries) {
       topbar.classList.toggle("show", !entries[0].isIntersecting);
-    }, { rootMargin: "-1px 0px 0px 0px" }).observe(hero);
+    }, { rootMargin: "-1px 0px 0px 0px" }).observe(document.getElementById("hero"));
 
     // count-up trigger
     new IntersectionObserver(function (entries, obs) {
       if (entries[0].isIntersecting) { runCountUp(); obs.disconnect(); }
     }, { threshold: 0.4 }).observe(document.getElementById("rating"));
 
-    // fallback reveals when scroll-driven animations are unsupported
-    if (!SDA && !reducedMotion) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); }
-        });
-      }, { threshold: 0.15 });
-      document.querySelectorAll(".io-reveal, .card, [data-split]").forEach(function (el) {
-        io.observe(el);
-      });
-    }
+    if (motionAllowed()) enableMotion();
   });
 })();

@@ -5,13 +5,13 @@
    ============================================================ */
 
 :root {
-  --paper: #f7f1e6;
-  --paper-deep: #efe6d5;
+  --paper: #f2e6cf;
+  --paper-deep: #e8d6b8;
   --ink: #2a201a;
   --ink-soft: #6f5f52;
   --green: #3f5d46;
   --caramel: #b07b46;
-  --card-bg: #fffdf8;
+  --card-bg: #f8eed7;
   --radius: 18px;
   --shadow: 0 10px 30px rgba(42, 32, 26, 0.12);
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -95,8 +95,10 @@ h2 {
 }
 .lang-btn:hover { background: var(--paper-deep); }
 
-/* ============ Hero (pinned) ============ */
-.hero { height: 200svh; }
+/* ============ Hero ============ */
+/* One screen tall, scrolls off normally (no pin). Only the hero TEXT
+   reacts to scroll — see the animation section. */
+.hero { height: 100svh; }
 
 .hero__sticky {
   position: sticky;
@@ -114,15 +116,7 @@ h2 {
   object-fit: cover;
   filter: brightness(0.72);
 }
-/* soft cream vignette at the bottom so the hand-off to the light page is gentle */
-.hero__sticky::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 22vh;
-  background: linear-gradient(to bottom, transparent, var(--paper));
-  pointer-events: none;
-}
+/* Sharp hand-off: the hero photo cuts straight to the page, no fade. */
 
 .hero__content {
   position: relative;
@@ -224,17 +218,14 @@ h2 {
 .card--r { margin-inline-start: auto; }
 .card__icon { color: var(--caramel); font-size: 1.2rem; flex: none; }
 
-/* ============ Gallery (pinned horizontal scrub) ============ */
-.gallery { height: 320svh; background: var(--paper-deep); }
+/* ============ Gallery ============ */
+/* Baseline = a normal swipeable strip (works on every browser/device).
+   The pinned horizontal-scrub version lives under html.anim below. */
+.gallery { background: var(--paper-deep); padding-block: 3.5rem; }
 
 .gallery__sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 1.6rem;
 }
 .gallery__title {
@@ -245,9 +236,14 @@ h2 {
   display: flex;
   align-items: center;
   gap: 5vw;
-  padding-inline: 6vw;
-  width: max-content;
+  padding-inline: 6vw 12vw;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.gallery__track::-webkit-scrollbar { display: none; }
+.gallery__item { scroll-snap-align: center; }
 .gallery__item {
   flex: none;
   width: min(70vw, 24rem);
@@ -344,156 +340,118 @@ h2 {
 }
 
 /* ============================================================
-   SCROLL-DRIVEN ANIMATIONS (modern browsers)
+   ANIMATION SYSTEM — driven entirely by app.js, so phone and
+   desktop behave identically regardless of browser support for
+   native scroll-driven animations.
+
+   app.js adds `html.anim` only when motion is allowed (JS present
+   AND prefers-reduced-motion not set). Every hidden/animated state
+   below is gated on `.anim`, so without JS or with reduced motion
+   the page renders fully visible and static.
+
+   Two mechanisms:
+   • Scrub  — app.js writes --hp (hero) and --gp (gallery) each frame
+              from the scroll position; CSS maps them to transforms.
+   • Reveal — an IntersectionObserver adds `.is-in` when an element
+              enters view; CSS transitions do the motion.
    ============================================================ */
-@supports (animation-timeline: view()) {
 
-  /* ---- Hero scrub: named timeline on the 200svh wrapper ---- */
-  .hero { view-timeline-name: --hero; }
-
-  .hero__bg img {
-    animation: hero-zoom linear both;
-    animation-timeline: --hero;
-    animation-range: contain 0% contain 100%;
-  }
-  @keyframes hero-zoom {
-    from { transform: scale(1); filter: brightness(0.72); }
-    to   { transform: scale(1.22); filter: brightness(0.45); }
-  }
-
-  /* letters drift apart & fade as you scroll */
-  .ltr {
-    animation: letter-drift linear both;
-    animation-timeline: --hero;
-    animation-range: contain 8% contain 70%;
-  }
-  @keyframes letter-drift {
-    from { transform: translateX(0); opacity: 1; }
-    to   { transform: translateX(calc(var(--d) * 9vw)); opacity: 0; }
-  }
-
-  .hero__eyebrow, .hero__tag, .hero__hint {
-    animation: hero-fade linear both;
-    animation-timeline: --hero;
-    animation-range: contain 0% contain 30%;
-  }
-  @keyframes hero-fade {
-    to { opacity: 0; transform: translateY(-18px); }
-  }
-
-  /* ---- Word-by-word pour ---- */
-  .word {
-    animation: word-in linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 32%;
-  }
-  @keyframes word-in {
-    from { opacity: 0.12; transform: translateY(0.35em); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  /* ---- Side-in fact cards ---- */
-  .card {
-    animation: from-left linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 90%;
-  }
-  .card--r { animation-name: from-right; }
-  @keyframes from-left {
-    from { opacity: 0; transform: translateX(-55vw) rotate(-3deg); }
-    to   { opacity: 1; transform: translateX(0) rotate(0deg); }
-  }
-  @keyframes from-right {
-    from { opacity: 0; transform: translateX(55vw) rotate(3deg); }
-    to   { opacity: 1; transform: translateX(0) rotate(0deg); }
-  }
-
-  /* ---- Parallax insets ---- */
-  .parallax img {
-    animation: para linear both;
-    animation-timeline: view();
-    animation-range: cover 0% cover 100%;
-  }
-  @keyframes para {
-    from { transform: translateY(-14%); }
-    to   { transform: translateY(0%); }
-  }
-
-  /* ---- Horizontal gallery scrub ---- */
-  .gallery { view-timeline-name: --gal; }
-  .gallery__track {
-    animation: track-slide linear both;
-    animation-timeline: --gal;
-    animation-range: contain 0% contain 100%;
-  }
-  @keyframes track-slide {
-    from { transform: translateX(0); }
-    to   { transform: translateX(calc(-100% + 100vw)); }
-  }
-
-  /* headings get a soft scrubbed rise too */
-  .io-reveal {
-    animation: rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 70%;
-  }
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(2rem); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
+/* ---------- SCRUB: hero text (--hp goes 0 → 1 as the hero scrolls away) ----------
+   The hero itself is NOT pinned: it is one screen tall and scrolls off
+   normally, photo untouched. Only the text reacts to scroll. */
+html.anim .ltr {
+  transform: translateX(calc(var(--d) * var(--hp, 0) * 9vw));
+  opacity: clamp(0, calc(1 - var(--hp, 0) * 1.5), 1);
+  will-change: transform, opacity;
+}
+html.anim .hero__eyebrow,
+html.anim .hero__tag {
+  opacity: clamp(0, calc(1 - var(--hp, 0) * 3), 1);
+}
+html.anim .hero__hint {
+  opacity: clamp(0, calc(0.85 - var(--hp, 0) * 4), 1);
 }
 
-/* ============================================================
-   FALLBACK (html.no-sda set by JS when scroll timelines missing)
-   — IntersectionObserver adds .in-view
-   ============================================================ */
-html.no-sda .hero { height: 100svh; }
-html.no-sda .gallery { height: auto; }
-html.no-sda .gallery__sticky { position: static; height: auto; padding-block: 4rem; }
-html.no-sda .gallery__track {
-  width: auto;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 1rem;
+/* ---------- SCRUB: gallery (--gp goes 0 → 1 across the pin) ---------- */
+html.anim .gallery { padding-block: 0; height: 320svh; }
+html.anim .gallery__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  justify-content: center;
 }
-html.no-sda .gallery__item { scroll-snap-align: center; }
+html.anim .gallery__track {
+  overflow-x: visible;
+  scroll-snap-type: none;
+  padding-inline: 6vw;
+  width: max-content;
+  transform: translateX(calc((100vw - 100%) * var(--gp, 0)));
+  will-change: transform;
+}
 
-html.no-sda .io-reveal,
-html.no-sda .card {
+/* ---------- REVEAL: headings assemble word-by-word ---------- */
+html.anim .split-head .word {
+  opacity: 0;
+  transform: translateY(0.7em) rotate(2deg);
+  filter: blur(6px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.6s ease;
+  transition-delay: calc(var(--w) * 55ms);
+}
+html.anim .split-head.is-in .word {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* ---------- REVEAL: story paragraphs pour word-by-word ---------- */
+html.anim .story__p .word {
+  opacity: 0.1;
+  transform: translateY(0.35em);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition-delay: calc(min(var(--w) * 22ms, 700ms));
+}
+html.anim .story__p.is-in .word { opacity: 1; transform: none; }
+
+/* ---------- REVEAL: side-in fact cards ---------- */
+html.anim .card {
+  opacity: 0;
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.anim .card--l { transform: translateX(-45vw) rotate(-3deg); }
+html.anim .card--r { transform: translateX(45vw) rotate(3deg); }
+html.anim .card.is-in { opacity: 1; transform: none; }
+
+/* ---------- REVEAL: generic rise (section headers, figures) ---------- */
+html.anim .io-reveal {
   opacity: 0;
   transform: translateY(2rem);
   transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
-html.no-sda .card--l { transform: translateX(-3rem); }
-html.no-sda .card--r { transform: translateX(3rem); }
-html.no-sda .io-reveal.in-view,
-html.no-sda .card.in-view { opacity: 1; transform: none; }
+html.anim .io-reveal.is-in { opacity: 1; transform: none; }
 
-html.no-sda .word {
-  opacity: 0.12;
-  transition: opacity 0.5s ease;
-  transition-delay: calc(min(var(--w) * 28ms, 900ms));
+/* ---------- REVEAL: parallax inset lift ---------- */
+html.anim .parallax img { transform: translateY(-6%); transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1); }
+html.anim .parallax.is-in img { transform: translateY(0); }
+
+/* ---------- REVEAL: contact details in sequence ---------- */
+html.anim .contact__info > * {
+  opacity: 0;
+  transform: translateY(1.4rem);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-html.no-sda .in-view .word { opacity: 1; }
+html.anim .contact__info > *:nth-child(1) { transition-delay: 0.05s; }
+html.anim .contact__info > *:nth-child(2) { transition-delay: 0.15s; }
+html.anim .contact__info > *:nth-child(3) { transition-delay: 0.25s; }
+html.anim .contact__info > *:nth-child(4) { transition-delay: 0.35s; }
+html.anim .contact__info.is-in > * { opacity: 1; transform: none; }
 
 /* ============================================================
-   REDUCED MOTION — everything visible, nothing moves
-   (html.force-motion is a testing escape hatch set via ?motion=force)
+   REDUCED MOTION — kill the always-on decorative bits too.
+   (Scrub/reveal are already off because app.js won't add .anim.)
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
-  html:not(.force-motion) *,
-  html:not(.force-motion) *::before,
-  html:not(.force-motion) *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  html:not(.force-motion) .hero { height: 100svh !important; }
-  html:not(.force-motion) .gallery { height: auto !important; }
-  html:not(.force-motion) .gallery__sticky { position: static !important; height: auto !important; padding-block: 4rem; }
-  html:not(.force-motion) .gallery__track { width: auto !important; overflow-x: auto; }
-  html:not(.force-motion) .io-reveal,
-  html:not(.force-motion) .card,
-  html:not(.force-motion) .word { opacity: 1 !important; transform: none !important; }
-  html:not(.force-motion) { scroll-behavior: auto; }
+  html { scroll-behavior: auto; }
+  .hero__arrow { animation: none; }
 }
