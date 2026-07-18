@@ -20,9 +20,13 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
-/* overflow-x: clip guards against horizontal wiggle on iOS from elements
-   waiting off-screen (e.g. fact cards at translateX(±45vw)) */
-html { scroll-behavior: smooth; overflow-x: clip; }
+/* WARNING: never set a non-visible overflow on <html>. That stops body's
+   overflow-x:hidden from propagating to the viewport, so it applies to
+   <body> itself, turning body into a scroll container. View timelines then
+   bind to body — which never scrolls — and every scrubbed animation
+   freezes. The horizontal-wiggle guard lives on <body> (overflow-x:hidden,
+   propagated to the viewport by the browser). */
+html { scroll-behavior: smooth; }
 
 body {
   font-family: var(--font-body);
